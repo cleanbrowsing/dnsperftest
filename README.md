@@ -1,124 +1,273 @@
+*Note: This script is a majorly overhauled fork. IPv6 processing is currently incomplete.*
+
 # DNS Performance Test
 
 Shell script to test the performance of the most popular DNS resolvers from your location.
 
-Includes by default:
- * CloudFlare 1.1.1.1
- * Level3 4.2.2.1
- * Google 8.8.8.8
- * Quad9 9.9.9.9
- * Freenom 80.80.80.80
- * OpenDNS
- * Norton
- * CleanBrowsing
- * Yandex
- * AdGuard
- * Neustar
- * Comodo
- * NextDNS
+The accompanying ipv4 and ipv6 text files contain the redundant servers of notable DNS providers by default, including:
 
-# Required 
+* AdGuard
+* CleanBrowsing 
+* Cloudflare (aka 1.1.1.1)
+* Comodo
+* DNS.Watch
+* Google (aka 8.8.8.8)
+* Level3 (aka 4.2.2.1)
+* Neustar
+* OpenDNS (aka 208.67.222.222)
+* OracleDyn
+* Quad9 (aka 9.9.9.9)
 
-You need to install bc and dig. 
+...as well as the redundant servers of these other well-known providers (and many more):
 
-For Ubuntu:
+* AlternateDNS
+* ControlD
+* DNSFilter
+* Freenom
+* NextDNS
+* NortonCS 
+* SafeDNS
+* UncensoredDNS
+* Verisign
+* Yandex 
 
-```
- $ sudo apt-get install bc dnsutils
-```
+13 default domain names are tested, with many others available as toggleable in the accompanying text files, or simply add your own:
 
-For macOS using homebrew:
+* docker.io
+* github.com
+* gmail.com
+* www.amazon.com
+* www.apple.com
+* www.facebook.com
+* www.google.com
+* www.paypal.com
+* www.reddit.com
+* www.twitter.com
+* www.wikipedia.org
+* www.yahoo.com
+* www.youtube.com
 
-```
- $ brew install bc bind
-```
+# Requirements 
 
-# Utilization
+* `dig` needs to be in the PATH. If you don't have it, the script will provide instructions for where to get it.
+* `bc` is no longer a requirement of this script since being forked. `awk` is used instead for greater wide-spread availability - particularly for Synology. (this need was what initially prompted the creation of this fork)
 
-``` 
- $ git clone --depth=1 https://github.com/cleanbrowsing/dnsperftest/
- $ cd dnsperftest
- $ bash ./dnstest.sh 
-               test1   test2   test3   test4   test5   test6   test7   test8   test9   test10  Average 
-cloudflare     1 ms    1 ms    1 ms    2 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.10
-google         22 ms   1 ms    4 ms    24 ms   1 ms    19 ms   3 ms    56 ms   21 ms   21 ms     17.20
-quad9          10 ms   19 ms   10 ms   10 ms   10 ms   10 ms   10 ms   10 ms   10 ms   55 ms     15.40
-opendns        39 ms   2 ms    2 ms    20 ms   2 ms    72 ms   2 ms    39 ms   39 ms   3 ms      22.00
-norton         2 ms    2 ms    2 ms    2 ms    1 ms    2 ms    2 ms    1 ms    2 ms    2 ms      1.80
-cleanbrowsing  11 ms   14 ms   11 ms   11 ms   10 ms   10 ms   11 ms   36 ms   11 ms   13 ms     13.80
-yandex         175 ms  209 ms  175 ms  181 ms  188 ms  179 ms  178 ms  179 ms  177 ms  208 ms    184.90
-adguard        200 ms  200 ms  200 ms  199 ms  202 ms  200 ms  202 ms  200 ms  199 ms  248 ms    205.00
-neustar        2 ms    2 ms    2 ms    2 ms    1 ms    2 ms    2 ms    2 ms    2 ms    2 ms      1.90
-comodo         21 ms   22 ms   22 ms   22 ms   22 ms   22 ms   22 ms   21 ms   22 ms   24 ms     22.00
-```
-
-To sort with the fastest first, add `sort -k 22 -n` at the end of the command:
+# Utilization and example output:
 
 ```
-  $ bash ./dnstest.sh |sort -k 22 -n
-               test1   test2   test3   test4   test5   test6   test7   test8   test9   test10  Average 
-cloudflare     1 ms    1 ms    1 ms    4 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.30
-norton         2 ms    2 ms    2 ms    2 ms    2 ms    2 ms    2 ms    2 ms    2 ms    2 ms      2.00
-neustar        2 ms    2 ms    2 ms    2 ms    1 ms    2 ms    2 ms    2 ms    2 ms    22 ms     3.90
-cleanbrowsing  11 ms   23 ms   11 ms   11 ms   11 ms   11 ms   11 ms   13 ms   12 ms   11 ms     12.50
-google         4 ms    4 ms    3 ms    21 ms   21 ms   61 ms   3 ms    21 ms   21 ms   22 ms     18.10
-opendns        2 ms    2 ms    2 ms    39 ms   2 ms    75 ms   2 ms    21 ms   39 ms   13 ms     19.70
-comodo         22 ms   23 ms   22 ms   22 ms   22 ms   22 ms   22 ms   22 ms   22 ms   23 ms     22.20
-quad9          10 ms   37 ms   10 ms   10 ms   10 ms   145 ms  10 ms   10 ms   10 ms   20 ms     27.20
-yandex         177 ms  216 ms  178 ms  182 ms  186 ms  177 ms  183 ms  174 ms  186 ms  222 ms    188.10
-adguard        199 ms  210 ms  200 ms  201 ms  202 ms  202 ms  199 ms  200 ms  198 ms  201 ms    201.20
+# bash /volume1/homes/admin/scripts/bash/dnstest.sh
+
+CHECKING FOR LOCAL DNS SERVER AND FLUSHING CACHE
+
+      Local DNS: tcp/53 pihole-FTL (pid:31666)
+           Type: docker (pihole)
+         Action: Reloading Pi-hole DNS (pihole-FTL)
+
+
+TESTING DOMAINS (dnstest.domains)
+
+   Test# Domain Name
+  ------ ---------------
+      t1 docker.io
+      t2 github.com
+      t3 gmail.com
+      t4 www.amazon.com
+      t5 www.apple.com
+      t6 www.facebook.com
+      t7 www.google.com
+      t8 www.paypal.com
+      t9 www.reddit.com
+     t10 www.twitter.com
+     t11 www.wikipedia.org
+     t12 www.yahoo.com
+     t13 www.youtube.com
+
+
+LOCAL THEN ALPHABETICAL BY SERVER (dnstest.log)
+
+Server           t1  t2  t3  t4  t5  t6  t7  t8  t9  t10 t11 t12 t13 Median ms
+---------------- --- --- --- --- --- --- --- --- --- --- --- --- --- ---------
+pihole-FTL/I     18  14  20  15  18  45  21  17  17  14  15  15  17   18.92 ms
+pihole-FTL/C     1   1   1   1   1   1   2   2   2   2   1   2   8     1.92 ms
+nameserver/1     13  7   13  13  11  43  18  18  19  14  19  16  16   16.92 ms
+nameserver/2     13  18  16  13  12  43  15  13  13  8   19  14  14   16.23 ms
+114DNS/1         18  19  12  15  18  20  22  22  22  19  21  20  19   19.00 ms
+114DNS/2         18  17  18  17  23  25  18  18  19  22  18  18  18   19.15 ms
+AdGuard/1        149 18  22  14  19  19  20  15  13  13  20  19  23   28.00 ms
+AdGuard/2        21  17  19  22  18  14  20  19  18  16  21  23  17   18.85 ms
+AliDNS/1         257 240 243 315 245 231 197 309 229 233 247 267 189 246.31 ms
+AliDNS/2         192 193 198 197 191 192 187 365 197 196 195 190 191 206.46 ms
+AlternateDNS/1   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+AlternateDNS/2   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+CenturyLink/1    107 938 367 426 331 57  247 222 687 *   *   954 404 518.46 ms
+CenturyLink/2    28  31  27  30  32  30  30  27  29  33  29  30  30   29.69 ms
+ChinaTCL-UNC/1   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+ChinaTCL-UNC/2   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+CleanBrowsing/1  66  63  62  63  59  62  60  68  64  110 67  69  58   67.00 ms
+CleanBrowsing/2  63  66  65  69  61  63  65  60  64  61  68  64  63   64.00 ms
+Cloudflare/1     15  15  13  18  14  39  18  17  19  20  13  15  17   17.92 ms
+Cloudflare/2     13  15  18  12  14  19  15  14  17  13  18  18  14   15.38 ms
+CNNICSDNS/1      *   217 318 *   235 *   324 *   *   227 *   316 311 611.38 ms
+CNNICSDNS/2      *   224 222 *   *   *   323 *   *   223 *   233 228 650.23 ms
+Comodo/1         66  69  58  68  61  61  62  71  66  66  62  70  61   64.69 ms
+Comodo/2         72  61  63  64  66  64  70  64  60  125 63  62  63   69.00 ms
+ControlD/1       28  19  31  20  25  24  21  23  25  28  20  19  19   23.23 ms
+ControlD/2       21  23  21  22  23  27  24  24  21  24  19  15  18   21.69 ms
+DNSFilter/1      22  18  18  18  18  20  22  17  25  25  18  22  18   20.08 ms
+DNSFilter/2      18  17  20  22  18  23  18  17  19  21  19  19  11   18.62 ms
+DNSpai/1         180 212 435 991 168 181 165 580 195 185 202 188 171 296.38 ms
+DNSpai/2         185 181 186 855 180 202 183 180 237 236 679 189 223 285.85 ms
+DNSPodDNS+/1     436 386 399 210 387 389 205 446 450 385 449 382 478 384.77 ms
+DNSPodDNS+/2     196 260 202 198 264 201 263 371 212 193 265 253 194 236.31 ms
+DNS.WATCH/1      *   *   178 178 *   175 *   *   180 *   313 *   *   694.15 ms
+DNS.WATCH/2      *   *   *   *   168 *   *   *   216 220 *   163 190 689.00 ms
+Freenom/1        94  40  27  30  27  27  27  137 187 75  209 *   28  146.77 ms
+Freenom/2        33  21  29  20  28  31  31  30  31  26  29  30  27   28.15 ms
+Google/1         36  22  29  45  29  24  20  24  27  32  65  20  17   30.00 ms
+Google/2         24  26  26  37  19  20  19  23  20  18  62  21  19   25.69 ms
+Level3/1         21  22  16  19  21  18  21  18  17  23  18  17  19   19.23 ms
+Level3/2         18  21  21  19  22  19  23  18  19  22  18  17  23   20.00 ms
+Neustar/1        33  25  35  27  36  30  32  30  32  33  37  32  26   31.38 ms
+Neustar/2        27  23  18  19  19  17  12  23  25  18  22  15  17   19.62 ms
+NextDNS/1        122 22  20  24  26  19  14  23  19  29  19  25  19   29.31 ms
+NextDNS/2        52  21  20  20  22  20  21  18  18  22  22  18  21   22.69 ms
+NortonCS/1       26  15  19  21  19  17  20  28  19  17  17  18  17   19.46 ms
+NortonCS/2       34  36  39  30  33  36  35  33  35  35  30  32  31   33.77 ms
+OneDNS/1         *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+OneDNS/2         206 188 205 182 192 *   191 188 184 193 180 187 183 252.23 ms
+OpenDNS/1        20  20  52  23  26  45  25  19  24  24  54  22  50   31.08 ms
+OpenDNS/2        18  18  46  35  33  42  17  18  18  23  20  18  61   28.23 ms
+OracleDyn/1      32  38  29  27  34  34  33  32  28  34  36  28  31   32.00 ms
+OracleDyn/2      31  34  29  29  28  27  33  32  29  34  49  29  28   31.69 ms
+Quad9/1          20  21  18  15  24  23  22  19  20  28  22  21  20   21.00 ms
+Quad9/2          23  19  18  18  19  22  19  19  19  19  19  26  25   20.38 ms
+SafeDNS/1        29  18  31  23  24  19  16  21  15  19  19  19  19   20.92 ms
+SafeDNS/2        20  20  18  19  20  16  19  24  17  19  21  19  15   19.00 ms
+SKTelecom/1      204 198 156 179 164 161 159 256 186 192 181 162 171 182.23 ms
+SKTelecom/2      168 158 167 180 182 197 166 182 163 180 173 178 156 173.08 ms
+Verisign/1       26  31  31  31  28  36  31  27  36  53  32  31  32   32.69 ms
+Verisign/2       21  23  20  17  25  21  25  17  18  19  17  18  21   20.15 ms
+Yandex/1         215 208 214 216 211 216 211 218 212 211 218 203 210 212.54 ms
+Yandex/2         217 212 208 208 209 225 205 217 218 228 215 204 210 213.54 ms
+
+
+ALL SERVERS BY MEDIAN RESPONSE TIME (dnstest.sorted.log)
+
+Server           t1  t2  t3  t4  t5  t6  t7  t8  t9  t10 t11 t12 t13 Median ms
+---------------- --- --- --- --- --- --- --- --- --- --- --- --- --- ---------
+pihole-FTL/C     1   1   1   1   1   1   2   2   2   2   1   2   8     1.92 ms
+Cloudflare/2     13  15  18  12  14  19  15  14  17  13  18  18  14   15.38 ms
+nameserver/2     13  18  16  13  12  43  15  13  13  8   19  14  14   16.23 ms
+nameserver/1     13  7   13  13  11  43  18  18  19  14  19  16  16   16.92 ms
+Cloudflare/1     15  15  13  18  14  39  18  17  19  20  13  15  17   17.92 ms
+DNSFilter/2      18  17  20  22  18  23  18  17  19  21  19  19  11   18.62 ms
+AdGuard/2        21  17  19  22  18  14  20  19  18  16  21  23  17   18.85 ms
+pihole-FTL/I     18  14  20  15  18  45  21  17  17  14  15  15  17   18.92 ms
+114DNS/1         18  19  12  15  18  20  22  22  22  19  21  20  19   19.00 ms
+SafeDNS/2        20  20  18  19  20  16  19  24  17  19  21  19  15   19.00 ms
+114DNS/2         18  17  18  17  23  25  18  18  19  22  18  18  18   19.15 ms
+Level3/1         21  22  16  19  21  18  21  18  17  23  18  17  19   19.23 ms
+NortonCS/1       26  15  19  21  19  17  20  28  19  17  17  18  17   19.46 ms
+Neustar/2        27  23  18  19  19  17  12  23  25  18  22  15  17   19.62 ms
+Level3/2         18  21  21  19  22  19  23  18  19  22  18  17  23   20.00 ms
+DNSFilter/1      22  18  18  18  18  20  22  17  25  25  18  22  18   20.08 ms
+Verisign/2       21  23  20  17  25  21  25  17  18  19  17  18  21   20.15 ms
+Quad9/2          23  19  18  18  19  22  19  19  19  19  19  26  25   20.38 ms
+SafeDNS/1        29  18  31  23  24  19  16  21  15  19  19  19  19   20.92 ms
+Quad9/1          20  21  18  15  24  23  22  19  20  28  22  21  20   21.00 ms
+ControlD/2       21  23  21  22  23  27  24  24  21  24  19  15  18   21.69 ms
+NextDNS/2        52  21  20  20  22  20  21  18  18  22  22  18  21   22.69 ms
+ControlD/1       28  19  31  20  25  24  21  23  25  28  20  19  19   23.23 ms
+Google/2         24  26  26  37  19  20  19  23  20  18  62  21  19   25.69 ms
+AdGuard/1        149 18  22  14  19  19  20  15  13  13  20  19  23   28.00 ms
+Freenom/2        33  21  29  20  28  31  31  30  31  26  29  30  27   28.15 ms
+OpenDNS/2        18  18  46  35  33  42  17  18  18  23  20  18  61   28.23 ms
+NextDNS/1        122 22  20  24  26  19  14  23  19  29  19  25  19   29.31 ms
+CenturyLink/2    28  31  27  30  32  30  30  27  29  33  29  30  30   29.69 ms
+Google/1         36  22  29  45  29  24  20  24  27  32  65  20  17   30.00 ms
+OpenDNS/1        20  20  52  23  26  45  25  19  24  24  54  22  50   31.08 ms
+Neustar/1        33  25  35  27  36  30  32  30  32  33  37  32  26   31.38 ms
+OracleDyn/2      31  34  29  29  28  27  33  32  29  34  49  29  28   31.69 ms
+OracleDyn/1      32  38  29  27  34  34  33  32  28  34  36  28  31   32.00 ms
+Verisign/1       26  31  31  31  28  36  31  27  36  53  32  31  32   32.69 ms
+NortonCS/2       34  36  39  30  33  36  35  33  35  35  30  32  31   33.77 ms
+CleanBrowsing/2  63  66  65  69  61  63  65  60  64  61  68  64  63   64.00 ms
+Comodo/1         66  69  58  68  61  61  62  71  66  66  62  70  61   64.69 ms
+CleanBrowsing/1  66  63  62  63  59  62  60  68  64  110 67  69  58   67.00 ms
+Comodo/2         72  61  63  64  66  64  70  64  60  125 63  62  63   69.00 ms
+Freenom/1        94  40  27  30  27  27  27  137 187 75  209 *   28  146.77 ms
+SKTelecom/2      168 158 167 180 182 197 166 182 163 180 173 178 156 173.08 ms
+SKTelecom/1      204 198 156 179 164 161 159 256 186 192 181 162 171 182.23 ms
+AliDNS/2         192 193 198 197 191 192 187 365 197 196 195 190 191 206.46 ms
+Yandex/1         215 208 214 216 211 216 211 218 212 211 218 203 210 212.54 ms
+Yandex/2         217 212 208 208 209 225 205 217 218 228 215 204 210 213.54 ms
+DNSPodDNS+/2     196 260 202 198 264 201 263 371 212 193 265 253 194 236.31 ms
+AliDNS/1         257 240 243 315 245 231 197 309 229 233 247 267 189 246.31 ms
+OneDNS/2         206 188 205 182 192 *   191 188 184 193 180 187 183 252.23 ms
+DNSpai/2         185 181 186 855 180 202 183 180 237 236 679 189 223 285.85 ms
+DNSpai/1         180 212 435 991 168 181 165 580 195 185 202 188 171 296.38 ms
+DNSPodDNS+/1     436 386 399 210 387 389 205 446 450 385 449 382 478 384.77 ms
+CenturyLink/1    107 938 367 426 331 57  247 222 687 *   *   954 404 518.46 ms
+CNNICSDNS/1      *   217 318 *   235 *   324 *   *   227 *   316 311 611.38 ms
+CNNICSDNS/2      *   224 222 *   *   *   323 *   *   223 *   233 228 650.23 ms
+DNS.WATCH/2      *   *   *   *   168 *   *   *   216 220 *   163 190 689.00 ms
+DNS.WATCH/1      *   *   178 178 *   175 *   *   180 *   313 *   *   694.15 ms
+AlternateDNS/1   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+AlternateDNS/2   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+ChinaTCL-UNC/1   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+ChinaTCL-UNC/2   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+OneDNS/1         *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+
+
+RESULTS WITH QUERY TIMEOUTS
+
+Server           t1  t2  t3  t4  t5  t6  t7  t8  t9  t10 t11 t12 t13 Median ms
+---------------- --- --- --- --- --- --- --- --- --- --- --- --- --- ---------
+Freenom/1        94  40  27  30  27  27  27  137 187 75  209 *   28  146.77 ms
+OneDNS/2         206 188 205 182 192 *   191 188 184 193 180 187 183 252.23 ms
+CenturyLink/1    107 938 367 426 331 57  247 222 687 *   *   954 404 518.46 ms
+CNNICSDNS/1      *   217 318 *   235 *   324 *   *   227 *   316 311 611.38 ms
+CNNICSDNS/2      *   224 222 *   *   *   323 *   *   223 *   233 228 650.23 ms
+DNS.WATCH/2      *   *   *   *   168 *   *   *   216 220 *   163 190 689.00 ms
+DNS.WATCH/1      *   *   178 178 *   175 *   *   180 *   313 *   *   694.15 ms
+AlternateDNS/1   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+AlternateDNS/2   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+ChinaTCL-UNC/1   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+ChinaTCL-UNC/2   *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+OneDNS/1         *   *   *   *   *   *   *   *   *   *   *   *   *    NR 13-to
+
+
+RESPONDING PROVIDERS BY AVERAGED MEDIAN RESPONSE TIMES
+
+Provider           Average Servers
+---------------- --------- -------
+pihole-FTL        10.42 ms (2) 127.0.0.1, 127.0.0.1
+nameserver        16.57 ms (2) 1.1.1.1, 1.0.0.1
+Cloudflare        16.65 ms (2) 1.1.1.1, 1.0.0.1
+114DNS            19.07 ms (2) 114.114.114.114, 114.114.115.115
+DNSFilter         19.35 ms (2) 103.247.36.36, 103.247.37.37
+Level3            19.61 ms (2) 4.2.2.1, 4.2.2.2
+SafeDNS           19.96 ms (2) 195.46.39.39, 195.46.39.40
+Quad9             20.69 ms (2) 9.9.9.9, 149.112.112.112
+ControlD          22.46 ms (2) 76.76.2.0, 76.76.10.0
+AdGuard           23.43 ms (2) 94.140.14.14, 94.140.15.15
+Neustar           25.50 ms (2) 64.6.64.6, 64.6.65.6
+NextDNS           26.00 ms (2) 45.90.28.243, 45.90.30.243
+Verisign          26.42 ms (2) 64.6.64.6, 64.6.65.6
+NortonCS          26.61 ms (2) 199.85.126.10, 199.85.127.10
+Google            27.84 ms (2) 8.8.8.8, 8.8.4.4
+OpenDNS           29.66 ms (2) 208.67.222.222, 208.67.220.220
+OracleDyn         31.84 ms (2) 216.146.35.35, 216.146.36.36
+CleanBrowsing     65.50 ms (2) 185.228.168.9, 185.228.169.9
+Comodo            66.84 ms (2) 8.26.56.26, 8.20.247.20
+Freenom           87.46 ms (2) 80.80.80.80, 80.80.81.81
+SKTelecom        177.66 ms (2) 168.126.63.1, 168.126.63.2
+Yandex           213.04 ms (2) 77.88.8.8, 77.88.8.1
+AliDNS           226.38 ms (2) 223.5.5.5, 223.6.6.6
+OneDNS           252.23 ms (1) 117.50.22.22
+CenturyLink      274.07 ms (2) 205.171.3.65, 205.171.2.65
+DNSpai           291.12 ms (2) 101.226.4.6, 218.30.118.6
+DNSPodDNS+       310.54 ms (2) 119.29.29.29, 119.28.28.28
+CNNICSDNS        630.80 ms (2) 1.2.4.8, 210.2.4.8
+DNS.WATCH        691.58 ms (2) 84.200.69.80, 84.200.70.40
 ```
-
-To test using the IPv6 addresses, add the IPv6 option:
-
-```
-  $ bash ./dnstest.sh ipv6| sort -k 22 -n
-                     test1   test2   test3   test4   test5   test6   test7   test8   test9   test10  Average 
-cleanbrowsing-v6     1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.00
-cloudflare-v6        1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    5 ms    1 ms    1 ms    1 ms      1.40
-quad9-v6             1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    21 ms     3.00
-8.8.8.8              7 ms    1 ms    16 ms   1 ms    1 ms    24 ms   1 ms    8 ms    1 ms    7 ms      6.70
-neustar-v6           1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    60 ms     6.90
-opendns-v6           1 ms    1 ms    1 ms    1 ms    1 ms    62 ms   1 ms    1 ms    29 ms   1 ms      9.90
-google-v6            8 ms    8 ms    7 ms    8 ms    14 ms   67 ms   1 ms    7 ms    8 ms    61 ms     18.90
-adguard-v6           52 ms   55 ms   52 ms   53 ms   52 ms   56 ms   52 ms   55 ms   52 ms   57 ms     53.60
-yandex-v6            177 ms  178 ms  178 ms  179 ms  179 ms  178 ms  179 ms  178 ms  178 ms  223 ms    182.70
-```
-
-To test both IPv6 and IPv4, add the "all" option:
-```
-  $ bash ./dnstest.sh all| sort -k 22 -n
-                     test1   test2   test3   test4   test5   test6   test7   test8   test9   test10  Average 
-cleanbrowsing        1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.00
-cleanbrowsing-v6     1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.00
-cloudflare-v6        1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.00
-neustar              1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.00
-nextdns              1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.00
-quad9-v6             1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.00
-cloudflare           1 ms    1 ms    1 ms    1 ms    1 ms    2 ms    1 ms    1 ms    1 ms    1 ms      1.10
-quad9                1 ms    1 ms    1 ms    2 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms      1.10
-google               1 ms    1 ms    6 ms    1 ms    1 ms    6 ms    1 ms    7 ms    9 ms    7 ms      4.00
-8.8.8.8              6 ms    1 ms    25 ms   1 ms    1 ms    6 ms    1 ms    7 ms    1 ms    7 ms      5.60
-neustar-v6           1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    1 ms    64 ms     7.30
-opendns-v6           7 ms    1 ms    21 ms   8 ms    1 ms    1 ms    1 ms    6 ms    1 ms    29 ms     7.60
-opendns              1 ms    1 ms    27 ms   27 ms   1 ms    67 ms   1 ms    6 ms    1 ms    27 ms     15.90
-comodo               1 ms    1 ms    1 ms    1 ms    4 ms    1 ms    1 ms    1 ms    1 ms    150 ms    16.20
-google-v6            7 ms    6 ms    33 ms   7 ms    7 ms    87 ms   7 ms    8 ms    8 ms    25 ms     19.50
-level3               27 ms   26 ms   25 ms   27 ms   27 ms   25 ms   27 ms   27 ms   25 ms   28 ms     26.40
-norton               28 ms   26 ms   28 ms   26 ms   26 ms   28 ms   27 ms   27 ms   27 ms   27 ms     27.00
-adguard-v6           52 ms   54 ms   55 ms   56 ms   52 ms   52 ms   52 ms   53 ms   53 ms   54 ms     53.30
-adguard              58 ms   58 ms   58 ms   58 ms   60 ms   58 ms   60 ms   60 ms   58 ms   60 ms     58.80
-freenom              140 ms  140 ms  140 ms  145 ms  135 ms  140 ms  140 ms  140 ms  140 ms  134 ms    139.40
-yandex-v6            178 ms  179 ms  178 ms  179 ms  178 ms  178 ms  178 ms  179 ms  179 ms  205 ms    181.10
-yandex               178 ms  178 ms  177 ms  179 ms  178 ms  174 ms  180 ms  178 ms  179 ms  222 ms    182.30
-
-```
-
-
-# For Windows users using the Linux subsystem
-
-If you receive an error `$'\r': command not found`, convert the file to a Linux-compatible line endings using:
-
-    tr -d '\15\32' < dnstest.sh > dnstest-2.sh
-    
-Then run `bash ./dnstest-2.sh`
